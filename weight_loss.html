@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2 class="mb-5">⚖️ Body Intelligence Module</h2>
+
+<div class="row g-4">
+
+    <!-- BMI FORM -->
+    <div class="col-md-5">
+        <div class="glass-card">
+            <h4 class="mb-4">Enter Your Details</h4>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="mb-4">
+                    <label class="form-label">Height (cm)</label>
+                    <input type="number" name="height" class="form-control" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Weight (kg)</label>
+                    <input type="number" name="weight" class="form-control" required>
+                </div>
+
+                <button class="btn btn-primary w-100">
+                    Analyze Body Profile
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="col-md-7">
+        {% if bmi %}
+
+        <!-- HEALTH SCORE -->
+        <div class="glass-card mb-4">
+            <h4 class="mb-3">🧠 Health Score</h4>
+
+            <h2 class="fw-bold text-info">
+                {{ health_score }} / 100
+            </h2>
+
+            <span class="badge
+                {% if health_score >= 85 %} bg-success
+                {% elif health_score >= 60 %} bg-warning text-dark
+                {% else %} bg-danger
+                {% endif %}
+            ">
+                {{ risk_level }}
+            </span>
+
+            <p class="text-secondary mt-3">
+                Score based on deviation from optimal BMI (22).
+            </p>
+        </div>
+
+        <!-- BODY METRICS -->
+        <div class="glass-card mb-4">
+            <h4 class="mb-3">📊 Body Metrics</h4>
+
+            <p><strong>BMI:</strong> {{ bmi }}</p>
+            <p><strong>Category:</strong> <span class="text-info">{{ category }}</span></p>
+
+            <hr style="border-color: rgba(255,255,255,0.1);">
+
+            <p>
+                <strong>Ideal Weight Range:</strong><br>
+                {{ min_weight }} kg – {{ max_weight }} kg
+            </p>
+
+            <p>
+                <strong>Suggested Target Weight:</strong><br>
+                {{ target_weight }} kg
+            </p>
+        </div>
+
+        <!-- DIET PLAN -->
+        <div class="glass-card mb-4">
+            <h4 class="mb-3">🥗 Smart Diet Plan</h4>
+            <p>{{ diet }}</p>
+        </div>
+
+        <!-- ============================= -->
+        <!-- 🏋️ AI WORKOUT ASSISTANT -->
+        <!-- ============================= -->
+        <div class="glass-card">
+
+            <h4 class="mb-3">🤖 AI Guided Workout Mode</h4>
+
+            <!-- INTENSITY BADGE -->
+            <p>
+                <strong>Workout Intensity:</strong>
+                <span class="badge
+                    {% if intensity_level == "Low Intensity" %}
+                        bg-success
+                    {% elif intensity_level == "Moderate Intensity" %}
+                        bg-warning text-dark
+                    {% else %}
+                        bg-danger
+                    {% endif %}
+                ">
+                    {{ intensity_level }}
+                </span>
+            </p>
+
+            <button id="startWorkout" class="btn btn-outline-primary mb-3">
+                ▶ Start Guided Mode
+            </button>
+
+            <div id="workoutSection" style="display:none;">
+
+                <h5 class="mb-3">Day 1 Workout Plan</h5>
+
+                <ul>
+                    {% for exercise in guided_workout %}
+                        <li>{{ exercise }}</li>
+                    {% endfor %}
+                </ul>
+
+                <hr style="border-color: rgba(255,255,255,0.1);">
+
+                <!-- TIMER -->
+                <div class="mb-4">
+                    <h6>⏱ Timer</h6>
+                    <h3 id="timerDisplay">00:00</h3>
+                    <button onclick="startTimer()" class="btn btn-sm btn-primary">Start</button>
+                    <button onclick="stopTimer()" class="btn btn-sm btn-danger">Stop</button>
+                </div>
+
+                <!-- REPS COUNTER -->
+                <div class="mb-4">
+                    <h6>🔢 Reps Counter</h6>
+                    <h3 id="repsCount">0</h3>
+                    <button onclick="increaseReps()" class="btn btn-sm btn-success">+1 Rep</button>
+                    <button onclick="resetReps()" class="btn btn-sm btn-warning">Reset</button>
+                </div>
+
+                <!-- PROGRESS -->
+                <div>
+                    <h6>📊 Progress</h6>
+                    <div class="progress" style="height:20px;">
+                        <div id="progressBar"
+                             class="progress-bar bg-success"
+                             role="progressbar"
+                             style="width: 0%;">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        {% else %}
+        <div class="glass-card d-flex align-items-center justify-content-center" style="min-height:250px;">
+            <p class="text-secondary fs-5 text-center">
+                Enter your height and weight to generate your AI-powered
+                body intelligence report.
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+
+<script>
+let seconds = 0;
+let timerInterval = null;
+let reps = 0;
+
+document.addEventListener("DOMContentLoaded", function() {
+    const btn = document.getElementById("startWorkout");
+    if (btn) {
+        btn.onclick = function() {
+            document.getElementById("workoutSection").style.display = "block";
+        };
+    }
+});
+
+function startTimer() {
+    if (timerInterval) return;
+    timerInterval = setInterval(() => {
+        seconds++;
+        let mins = Math.floor(seconds / 60);
+        let secs = seconds % 60;
+        document.getElementById("timerDisplay").innerText =
+            (mins < 10 ? "0" + mins : mins) + ":" +
+            (secs < 10 ? "0" + secs : secs);
+        updateProgress();
+    }, 1000);
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+}
+
+function increaseReps() {
+    reps++;
+    document.getElementById("repsCount").innerText = reps;
+    updateProgress();
+}
+
+function resetReps() {
+    reps = 0;
+    document.getElementById("repsCount").innerText = reps;
+    updateProgress();
+}
+
+function updateProgress() {
+    let progress = Math.min((reps * 5 + seconds / 10), 100);
+    document.getElementById("progressBar").style.width = progress + "%";
+}
+</script>
+
+{% endblock %}

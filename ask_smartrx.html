@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    #chat-box {
+        background: rgba(255,255,255,0.04);
+        border-radius: 18px;
+        border: 1px solid rgba(255,255,255,0.08);
+        backdrop-filter: blur(12px);
+    }
+
+    .user-msg {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: white;
+        padding: 14px 18px;
+        border-radius: 18px 18px 4px 18px;
+        margin-bottom: 14px;
+        font-weight: 500;
+        max-width: 75%;
+        margin-left: auto;
+    }
+
+    .bot-msg {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.08);
+        color: #e5e7eb;
+        padding: 14px 18px;
+        border-radius: 18px 18px 18px 4px;
+        margin-bottom: 14px;
+        max-width: 75%;
+    }
+
+    .chat-input {
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.15);
+        color: white;
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+    .chat-input::placeholder {
+        color: #94a3b8;
+    }
+</style>
+
+<div class="row g-4">
+
+    <!-- CHAT -->
+    <div class="col-md-8">
+        <div class="glass-card">
+            <h2 class="mb-3">🤖 Ask SmartRx</h2>
+            <p class="text-secondary mb-4">
+                Ask about medicines, side effects, diet plans, or general health guidance.
+            </p>
+
+            <div id="chat-box" class="p-4 mb-4" style="height:400px; overflow-y:auto;">
+                <div class="bot-msg">
+                    <strong>SmartRx:</strong> Hi 👋 I’m your AI health assistant. How can I help you?
+                </div>
+            </div>
+
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="message" 
+                    class="form-control chat-input" 
+                    placeholder="Type your health question..."
+                    onkeydown="if(event.key==='Enter') sendMessage()"
+                >
+                <button class="btn btn-primary px-4" onclick="sendMessage()">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXAMPLES -->
+    <div class="col-md-4">
+        <div class="glass-card h-100">
+            <h4 class="mb-4">💡 Example Questions</h4>
+            <ul class="text-secondary">
+                <li>What is this medicine used for?</li>
+                <li>Are there side effects?</li>
+                <li>Diet plan for weight loss?</li>
+                <li>Can I take this daily?</li>
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function sendMessage() {
+    const input = document.getElementById("message");
+    const chatBox = document.getElementById("chat-box");
+    const msg = input.value.trim();
+
+    if (!msg) return;
+
+    chatBox.innerHTML += `
+        <div class="user-msg">
+            ${msg}
+        </div>
+    `;
+
+    input.value = "";
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    fetch(`/health-chat/?message=${encodeURIComponent(msg)}`)
+        .then(res => res.json())
+        .then(data => {
+            chatBox.innerHTML += `
+                <div class="bot-msg">
+                    <strong>SmartRx:</strong> ${data.response}
+                </div>
+            `;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        })
+        .catch(() => {
+            chatBox.innerHTML += `
+                <div class="bot-msg">
+                    Sorry, I couldn’t respond right now.
+                </div>
+            `;
+        });
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<h2 class="mb-5">📊 Health Analytics Dashboard</h2>
+
+{% if prescription %}
+
+<!-- ============================= -->
+<!-- 🛡️ TWO-STAGE VALIDATION SECTION -->
+<!-- ============================= -->
+<section class="mb-5 glass-card">
+    <h4 class="mb-3">🛡️ Prescription Validation Workflow</h4>
+
+    <p>
+        <strong>Status:</strong>
+        {% if prescription.workflow_status == "AI_COMPLETED" %}
+            <span class="badge bg-info">AI Completed</span>
+        {% elif prescription.workflow_status == "AWAITING_DOCTOR" %}
+            <span class="badge bg-warning text-dark">
+                Awaiting Doctor Review
+            </span>
+        {% elif prescription.workflow_status == "FINALIZED" %}
+            <span class="badge bg-success">
+                Final Decision Locked
+            </span>
+        {% endif %}
+    </p>
+
+    <hr style="border-color: rgba(255,255,255,0.1);">
+
+    <p>
+        <strong>Decision:</strong>
+        {% if prescription.workflow_status == "FINALIZED" %}
+            <span class="fw-bold text-success">
+                {{ prescription.final_decision }} (Clinically Verified)
+            </span>
+        {% else %}
+            <span class="fw-bold">
+                {{ prescription.reuse_status }}
+            </span>
+        {% endif %}
+    </p>
+
+    <p>
+        <strong>AI Confidence:</strong>
+        <span class="text-info fw-semibold">
+            {{ prescription.ai_confidence }}%
+        </span>
+    </p>
+
+    {% if prescription.workflow_status == "FINALIZED" %}
+        <div class="mt-3 p-3"
+             style="background: rgba(255,255,255,0.04);
+                    border-radius: 12px;
+                    border: 1px solid rgba(255,255,255,0.08);">
+            <p><strong>Verified By:</strong> {{ prescription.verified_by }}</p>
+            <p><strong>Verified At:</strong> {{ prescription.verified_at }}</p>
+            {% if prescription.override_reason %}
+                <p><strong>Reason:</strong> {{ prescription.override_reason }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <p class="text-secondary mt-3">
+        ⚠️ AI provides preliminary analysis. Final decision requires clinical validation.
+    </p>
+
+    {% if prescription.workflow_status != "FINALIZED" %}
+        <hr style="border-color: rgba(255,255,255,0.1);">
+
+        <form method="post"
+              action="{% url 'override_decision' prescription.id %}">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Doctor Validation Decision
+                </label>
+                <select name="new_status" class="form-control">
+                    <option value="SAFE">Safe to Use</option>
+                    <option value="WARNING">Needs Doctor Validation</option>
+                    <option value="BLOCKED">Do Not Reuse</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">
+                    Clinical Notes (Optional)
+                </label>
+                <textarea name="reason"
+                          class="form-control"
+                          rows="3"
+                          placeholder="Add validation notes..."></textarea>
+            </div>
+
+            <button class="btn btn-primary">
+                Confirm Clinical Validation
+            </button>
+        </form>
+    {% else %}
+        <div class="mt-3">
+            <span class="text-success fw-semibold">
+                ✔ This prescription has been clinically finalized.
+            </span>
+        </div>
+    {% endif %}
+</section>
+
+
+<!-- ============================= -->
+<!-- 💊 MEDICINES SECTION -->
+<!-- ============================= -->
+<section class="mb-5">
+    <h4 class="mb-4">💊 Extracted Medicines</h4>
+
+    {% if medicines %}
+        <div class="row">
+            {% for med in medicines %}
+            <div class="col-md-4 mb-4">
+                <div class="glass-card h-100">
+                    <h5 class="mb-3">{{ med.name }}</h5>
+                    <p><strong>Dosage:</strong> {{ med.dosage }}</p>
+                    <p><strong>Frequency:</strong> {{ med.frequency }}</p>
+                    <p><strong>Duration:</strong> {{ med.duration }}</p>
+                    <small class="text-secondary">
+                        ⚠️ Always follow doctor's prescription.
+                    </small>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="glass-card">
+            No medicines extracted.
+        </div>
+    {% endif %}
+</section>
+
+
+<!-- ============================= -->
+<!-- 🏥 PHARMACIES SECTION (UPDATED) -->
+<!-- ============================= -->
+<section class="mb-5">
+    <h4 class="mb-4">🏥 Nearby Pharmacies</h4>
+
+    {% if pharmacies %}
+        <div class="row">
+            {% for p in pharmacies %}
+            <div class="col-md-4 mb-4">
+                <div class="glass-card h-100">
+                    <h5>{{ p.name }}</h5>
+                    <p>{{ p.address }}</p>
+
+                    <span class="badge bg-primary mb-2">
+                        {{ p.distance_km }} km away
+                    </span>
+
+                    <br>
+
+                    <!-- STOCK STATUS BADGE -->
+                    <span class="badge
+                        {% if p.stock_status == 'IN_STOCK' %} bg-success
+                        {% elif p.stock_status == 'LIMITED' %} bg-warning text-dark
+                        {% else %} bg-danger
+                        {% endif %}
+                    ">
+                        {{ p.stock_status }}
+                    </span>
+
+                    <br><br>
+
+                    <!-- VIEW STOCK BUTTON -->
+                    <button class="btn btn-outline-info btn-sm"
+                            onclick="alert('Available Medicines:\n\n{{ p.available_medicines|escapejs }}')">
+                        View Stock
+                    </button>
+
+                    <!-- GOOGLE MAPS DIRECTIONS -->
+                    <a href="https://www.google.com/maps/dir/?api=1&destination={{ p.address|urlencode }}"
+                       target="_blank"
+                       class="btn btn-outline-primary btn-sm">
+                        Directions
+                    </a>
+
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="glass-card">
+            No pharmacies found for this location.
+        </div>
+    {% endif %}
+</section>
+
+{% else %}
+<div class="glass-card">
+    No prescription found. Please upload one.
+</div>
+{% endif %}
+
+{% endblock %}

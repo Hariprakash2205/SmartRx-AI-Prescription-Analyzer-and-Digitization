@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="glass-card col-md-6 mx-auto">
+    <h2 class="mb-4">📤 Upload Prescription</h2>
+    <p>Turn your prescription into intelligent health insights.</p>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label">Prescription Image</label>
+            <input type="file" class="form-control" name="prescription_file" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Pincode</label>
+            <input type="text" class="form-control" name="pincode">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">City</label>
+            <input type="text" class="form-control" name="city">
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">State</label>
+            <input type="text" class="form-control" name="state">
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">
+            Analyze Prescription
+        </button>
+    </form>
+</div>
+
+{% endblock %}
